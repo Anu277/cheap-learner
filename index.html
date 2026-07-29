@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Cheap Learner — Notes</title>
+<script src="assets/marked.min.js"></script>
+<style>
+  :root{
+    color-scheme:light;
+    --green:#81f32b;            /* bright lime green */
+    --green-2:#6fd91f;          /* deeper stop for gradients */
+    --green-dark:#3f7d12;       /* readable as text on white */
+    --green-soft:#edfbdd;       /* light tint for backgrounds */
+    --green-ring:rgba(129,243,43,.45);
+    --ink:#161a1d;
+    --ink-2:#2a2f36;
+    --muted:#6b7280;
+    --line:#e7e9ec;
+    --bg:#ffffff;
+    --panel:#f8faf9;
+    --panel-2:#f1f4f1;
+    --code-bg:#f4f6f8;
+    --shadow-sm:0 1px 2px rgba(16,24,20,.05),0 1px 3px rgba(16,24,20,.06);
+    --shadow-lg:0 20px 60px rgba(16,24,20,.24);
+    --sidebar-w:308px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:var(--bg);
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    display:flex;height:100dvh;overflow:hidden;
+  }
+  ::selection{background:var(--green-soft)}
+  /* visible keyboard focus everywhere — never a bare outline:none */
+  :focus-visible{outline:2px solid var(--green-dark);outline-offset:2px;border-radius:8px}
+  a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;
+    border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:3px 6px;
+    background:#fff;color:#59606a}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+  }
+
+  /* ---------- Sidebar ---------- */
+  #sidebar{
+    width:var(--sidebar-w);flex:0 0 var(--sidebar-w);min-width:0;
+    border-right:1px solid var(--line);background:var(--panel);
+    display:flex;flex-direction:column;height:100%;
+  }
+  .brand{padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+  .brand .name{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;
+    display:flex;align-items:center;gap:9px;color:var(--ink)}
+  .brand .dot{width:22px;height:22px;border-radius:7px;display:inline-block;flex:0 0 auto;
+    background:linear-gradient(145deg,var(--green),var(--green-2));box-shadow:0 2px 6px var(--green-ring)}
+  .brand small{color:var(--muted);font-size:11.5px;display:block;margin:2px 0 0 31px}
+  .search{padding:12px 14px;border-bottom:1px solid var(--line)}
+  #list{overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 24px;flex:1}
+  .section-title{padding:16px 12px 6px;font-size:10.5px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;color:var(--muted)}
+  .note-item{
+    display:block;width:100%;text-align:left;text-decoration:none;cursor:pointer;
+    font:inherit;color:var(--ink-2);background:none;border:0;line-height:1.35;
+    padding:8px 12px;border-radius:9px;transition:background-color .12s ease,color .12s ease;
+  }
+  .note-item:hover{background:var(--panel-2)}
+  .note-item.active{background:var(--green-soft);color:var(--green-dark)}
+  .note-item .t{display:block;font-size:13.5px;font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .note-item.active .t{font-weight:700}
+  .note-item .desc{font-size:11px;color:var(--muted);margin-top:2px;font-weight:400;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .empty{padding:20px 12px;color:var(--muted);font-size:13px}
+
+  /* ---------- Content ---------- */
+  #content{flex:1;overflow-y:auto;overscroll-behavior:contain;height:100%;background:var(--bg)}
+  .content-inner{max-width:768px;margin:0 auto;padding:56px 56px 140px}
+  .doc-desc{
+    background:linear-gradient(180deg,var(--green-soft),#f5fce9);
+    border:1px solid #d7f0b4;border-left:4px solid var(--green);
+    padding:13px 16px;border-radius:10px;color:#38471c;
+    font-size:14px;line-height:1.55;margin-bottom:36px;
+  }
+
+  /* ---------- Markdown typography ---------- */
+  .md h1,.md h2,.md h3,.md h4{text-wrap:balance;scroll-margin-top:24px;letter-spacing:-.01em;line-height:1.25}
+  .md h1{font-size:31px;margin:.1em 0 .55em;padding-bottom:.3em;border-bottom:2px solid var(--green)}
+  .md h2{font-size:23px;margin:1.5em 0 .5em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+  .md h3{font-size:18.5px;margin:1.35em 0 .4em;color:var(--green-dark)}
+  .md h4{font-size:15.5px;margin:1.2em 0 .3em}
+  .md p{line-height:1.75;margin:.75em 0;text-wrap:pretty}
+  .md ul,.md ol{line-height:1.7;padding-left:1.5em}
+  .md li{margin:.25em 0}
+  .md a{color:var(--green-dark);text-decoration:none;border-bottom:1px solid var(--green)}
+  .md a:hover{background:var(--green-soft)}
+  .md strong{color:#0f1216}
+  .md hr{border:none;border-top:1px solid var(--line);margin:2em 0}
+
+  /* inline code */
+  .md code{
+    background:var(--code-bg);padding:2px 6px;border-radius:5px;font-size:.88em;
+    font-family:"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;color:#b5005a;
+    border:1px solid var(--line);
+  }
+  /* code block */
+  .md pre{
+    background:#0f1216;color:#e6edf3;padding:16px 18px;border-radius:10px;overflow-x:auto;
+    margin:1em 0;border:1px solid #23272e;
+  }
+  .md pre code{background:none;border:none;color:inherit;padding:0;font-size:13px;line-height:1.6}
+
+  /* blockquote */
+  .md blockquote{
+    margin:1em 0;padding:6px 16px;border-left:4px solid var(--green);
+    background:var(--panel);color:#40474f;border-radius:0 6px 6px 0;
+  }
+  /* tables */
+  .md table{border-collapse:collapse;width:100%;margin:1.2em 0;font-size:14px;display:block;overflow-x:auto}
+  .md th,.md td{border:1px solid var(--line);padding:9px 13px;text-align:left}
+  .md thead th{background:var(--green);color:#14300a;border-color:var(--green)}
+  .md tbody tr:nth-child(even){background:var(--panel)}
+  .md img{max-width:100%;border-radius:8px}
+
+  /* welcome / error states */
+  .state{max-width:640px;margin:60px auto;padding:0 24px;color:#2a2f36;line-height:1.7}
+  .state h1,.state h2{color:var(--green-dark);text-wrap:balance}
+  .state code{background:var(--code-bg);padding:2px 7px;border-radius:5px;border:1px solid var(--line)}
+  .banner{background:#fff6f6;border:1px solid #f3c2c2;color:#8a1c1c;padding:14px 16px;border-radius:10px}
+
+  /* mark / highlight of the searched term (in-note) */
+  mark,.md mark{background:#dbf9a8;color:#14300a;padding:0 3px;border-radius:4px;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+  /* ---------- Search trigger button ---------- */
+  #searchBtn{
+    width:100%;display:flex;align-items:center;gap:9px;cursor:text;font:inherit;font-size:13px;
+    padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    color:var(--muted);text-align:left;box-shadow:var(--shadow-sm);
+    transition:border-color .12s ease;
+  }
+  #searchBtn:hover{border-color:#c7d0c0}
+  #searchBtn .s-ic{flex:0 0 16px;color:var(--green-dark)}
+  #searchBtn .kbd{margin-left:auto}
+
+  /* ---------- Search modal (popup) ---------- */
+  #overlay{position:fixed;inset:0;background:rgba(18,26,14,.42);display:none;
+    z-index:50;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  #overlay.open{display:block;animation:lg-fade .14s ease}
+  @keyframes lg-fade{from{opacity:0}to{opacity:1}}
+  .modal{
+    position:absolute;top:8vh;left:50%;transform:translateX(-50%);
+    width:min(720px,92vw);max-height:82vh;background:#fff;border-radius:16px;
+    box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden;
+    border:1px solid var(--line);animation:lg-pop .16s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes lg-pop{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+  .modal-input{display:flex;align-items:center;gap:11px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .modal-input svg{flex:0 0 18px;color:var(--green-dark)}
+  .modal-input input{flex:1;min-width:0;border:none;outline:none;font:inherit;font-size:17px;color:var(--ink);background:none}
+  .modal-input .esc{flex:0 0 auto}
+  .modal-modes{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .mode-btn{font:inherit;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:20px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--muted);
+    transition:background-color .12s ease,color .12s ease,border-color .12s ease}
+  .mode-btn:hover{border-color:#c7d0c0}
+  .mode-btn.active{background:var(--green);border-color:var(--green);color:#14300a}
+  .mode-hint{font-size:11.5px;color:var(--muted);margin-left:6px}
+  .results{overflow-y:auto;overscroll-behavior:contain;padding:6px 0 8px}
+  .res-group-title{padding:9px 18px;font-size:10.5px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:#41505d;display:flex;align-items:center;gap:8px;
+    background:var(--panel);border-top:1px solid var(--line);position:sticky;top:0;z-index:2}
+  .res-group-title:first-child{border-top:none}
+  .res-group-title .count{display:inline-flex;align-items:center;justify-content:center;
+    min-width:20px;height:18px;padding:0 6px;border-radius:20px;background:var(--green);
+    color:#14300a;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+  .result{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;
+    border:0;border-left:3px solid transparent;padding:10px 18px;cursor:pointer;
+    transition:background-color .1s ease}
+  .result.sel,.result:hover{background:var(--green-soft);border-left-color:var(--green)}
+  .result .r-title{font-size:14.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0}
+  .result .r-title .r-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .result .r-sec{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--green-dark);background:#fff;
+    border:1px solid #cdefa0;border-radius:20px;padding:1px 8px;text-transform:uppercase;letter-spacing:.04em}
+  .result .r-score{margin-left:auto;flex:0 0 auto;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .result .r-snip{font-size:12.5px;color:#525a63;margin-top:3px;line-height:1.5;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  /* highlighter-marker look for matched keywords in results (title + snippet) */
+  .result mark{
+    background:linear-gradient(104deg,
+      rgba(129,243,43,0) 0.5%, rgba(129,243,43,.85) 2%,
+      rgba(129,243,43,.78) 96%, rgba(129,243,43,0) 99%);
+    color:#123006;font-weight:700;padding:.12em .18em;border-radius:2px;
+    box-shadow:0 0 0 .5px rgba(90,143,0,.35);
+    -webkit-box-decoration-break:clone;box-decoration-break:clone;
+  }
+  .res-empty{padding:24px 18px;color:var(--muted);font-size:13px;text-align:center;line-height:1.6}
+  .res-hint{padding:26px 18px;color:var(--muted);font-size:13px;text-align:center;line-height:2}
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#d4d7db;border-radius:6px}
+  ::-webkit-scrollbar-thumb:hover{background:#bcc0c5}
+</style>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand">
+      <p class="name"><span class="dot" aria-hidden="true"></span>Cheap Learner</p>
+      <small>my notes, beautified</small>
+    </div>
+    <div class="search">
+      <button id="searchBtn" type="button" aria-label="Search notes" aria-keyshortcuts="Control+K">
+        <svg class="s-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span>Search notes…</span>
+        <span class="kbd">Ctrl&nbsp;K</span>
+      </button>
+    </div>
+    <nav id="list" aria-label="Notes"><div class="empty">Loading…</div></nav>
+  </aside>
+
+  <main id="content">
+    <div class="state" id="welcome">
+      <h1>Welcome</h1>
+      <p>Pick a note from the left to read it, beautified. Or press
+         <span class="kbd">Ctrl&nbsp;K</span> to search.</p>
+    </div>
+  </main>
+
+  <!-- Advanced search palette -->
+  <div id="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Search notes">
+      <div class="modal-input">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="searchInput" type="search" inputmode="search" aria-label="Search your notes"
+               placeholder="Search your notes…" autocomplete="off" spellcheck="false">
+        <span class="esc kbd">Esc</span>
+      </div>
+      <div class="modal-modes" role="group" aria-label="Search mode">
+        <button class="mode-btn active" data-mode="smart" type="button" aria-pressed="true">Smart</button>
+        <button class="mode-btn" data-mode="keywords" type="button" aria-pressed="false">Keywords</button>
+        <span class="mode-hint" id="modeHint">extracts keywords from your question</span>
+      </div>
+      <div class="results" id="results" aria-live="polite">
+        <div class="res-hint">
+          Type to search. Results show <b>Exact finds</b> (keyword matches) and the
+          <b>Top&nbsp;10 similar</b> notes by similarity score.<br>
+          <span class="kbd">↑</span> <span class="kbd">↓</span> to move ·
+          <span class="kbd">↵</span> to open · <span class="kbd">Esc</span> to close
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const NOTES_DIR = "notes/";
+let NOTES = [];      // {file,title,section,order,keywords,description,body}
+let activeFile = null;
+let searchHighlight = [];   // keywords to highlight in the opened note
+
+marked.setOptions({ gfm:true, breaks:false, headerIds:true, mangle:false });
+
+// --- parse "---\nkey: value\n---" frontmatter ---
+function parseFrontmatter(raw){
+  const m = raw.match(/^﻿?---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
+  if(!m) return { meta:{}, body:raw };
+  const meta = {};
+  m[1].split("\n").forEach(line=>{
+    const i = line.indexOf(":");
+    if(i>-1){ meta[line.slice(0,i).trim()] = line.slice(i+1).trim(); }
+  });
+  return { meta, body:m[2] };
+}
+
+// encode a decoded path ("notes/web/html.md") into a safe fetch URL
+const enc = p => p.split("/").map(encodeURIComponent).join("/");
+
+// --- recursively read the python http.server directory listing, incl. subfolders ---
+async function listMarkdownFiles(dirPath){
+  const res = await fetch(enc(dirPath));
+  if(!res.ok) throw new Error("Could not list " + dirPath);
+  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  const out = [];
+  for(const a of doc.querySelectorAll("a")){
+    const h = a.getAttribute("href");
+    if(!h || h.startsWith("/") || h.includes("://") ||
+       h.startsWith("?") || h.startsWith("#") || h.startsWith("../")) continue;
+    const child = dirPath + decodeURIComponent(h);   // decoded path
+    if(h.endsWith("/")) out.push(...await listMarkdownFiles(child));   // subfolder → recurse
+    else if(h.toLowerCase().endsWith(".md")) out.push(child);
+  }
+  return out;
+}
+
+async function loadNote(path){
+  const raw = await (await fetch(enc(path))).text();
+  const { meta, body } = parseFrontmatter(raw);
+  const rel = path.replace(/^notes\//, "");          // e.g. "web/html.md"
+  return {
+    file: path,                                       // unique id incl. subfolder
+    title: meta.title || rel.replace(/\.md$/,"").split("/").pop(),
+    section: meta.section || (rel.includes("/") ? rel.split("/")[0] : "Notes"),
+    order: parseInt(meta.order ?? "999", 10),
+    keywords: (meta.keywords || "").split(",").map(s=>s.trim()).filter(Boolean),
+    description: meta.description || "",
+    body
+  };
+}
+
+function renderSidebar(filter=""){
+  const list = document.getElementById("list");
+  const f = filter.trim().toLowerCase();
+  const shown = NOTES.filter(n =>
+    !f || n.title.toLowerCase().includes(f) ||
+    n.description.toLowerCase().includes(f) ||
+    n.section.toLowerCase().includes(f));
+
+  if(!shown.length){ list.innerHTML = '<div class="empty">No matches.</div>'; return; }
+
+  // group by section, keep section order by min order within it
+  const groups = {};
+  shown.forEach(n=>(groups[n.section] ||= []).push(n));
+  const sections = Object.keys(groups).sort((a,b)=>
+    Math.min(...groups[a].map(n=>n.order)) - Math.min(...groups[b].map(n=>n.order)));
+
+  list.innerHTML = "";
+  sections.forEach(sec=>{
+    const t = document.createElement("div");
+    t.className="section-title"; t.textContent=sec; list.appendChild(t);
+    groups[sec].sort((a,b)=>a.order-b.order || a.title.localeCompare(b.title))
+      .forEach(n=>{
+        const el = document.createElement("a");
+        el.className="note-item"+(n.file===activeFile?" active":"");
+        el.href = "#"+encodeURIComponent(n.file);
+        if(n.file===activeFile) el.setAttribute("aria-current","page");
+        el.innerHTML = `<span class="t">${escapeHtml(n.title)}</span>${n.description?`<span class="desc">${escapeHtml(n.description)}</span>`:""}`;
+        el.onclick = ()=>{ searchHighlight=[]; };   // href drives the hash navigation
+        list.appendChild(el);
+      });
+  });
+}
+
+function showNote(file){
+  const n = NOTES.find(x=>x.file===file);
+  const main = document.getElementById("content");
+  if(!n){ main.innerHTML = '<div class="state"><h2>Not found</h2></div>'; return; }
+  activeFile = file;
+  main.innerHTML =
+    (n.description?`<div class="content-inner"><div class="doc-desc">${escapeHtml(n.description)}</div>`
+                  :`<div class="content-inner">`) +
+    `<article class="md">${marked.parse(n.body)}</article></div>`;
+  main.scrollTop = 0;
+  if(searchHighlight.length) highlightInContent(searchHighlight);
+  renderSidebar();
+}
+
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function routeFromHash(){
+  const file = decodeURIComponent(location.hash.slice(1));
+  if(file && NOTES.some(n=>n.file===file)) showNote(file);
+}
+
+async function init(){
+  // file:// can't reliably fetch — tell the user to use the launcher
+  if(location.protocol === "file:"){
+    document.getElementById("content").innerHTML = `
+      <div class="state">
+        <div class="banner"><b>Open this through the launcher, not by double-clicking.</b></div>
+        <p>Browsers block a double-clicked page from reading your notes folder.
+           Start the local server instead:</p>
+        <ul>
+          <li>Run <code>./open-notes.sh</code> in this folder, <b>or</b></li>
+          <li><code>python -m http.server 8000</code> then open <code>http://localhost:8000</code></li>
+        </ul>
+      </div>`;
+    document.getElementById("list").innerHTML='<div class="empty">Server needed.</div>';
+    return;
+  }
+  try{
+    const files = await listMarkdownFiles(NOTES_DIR);
+    NOTES = await Promise.all(files.map(loadNote));
+    buildSearchIndex();
+    renderSidebar();
+    if(location.hash) routeFromHash();
+  }catch(e){
+    document.getElementById("list").innerHTML='<div class="empty">Could not read notes/.</div>';
+    document.getElementById("content").innerHTML=
+      `<div class="state"><h2>Couldn't load notes</h2><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+/* ============================================================
+   ADVANCED SEARCH
+   ============================================================ */
+const STOP = new Set(("a an the of to in on at by for from with without into onto over under off "+
+ "and or but nor not no yes so than then too very can could should would may might must will shall do does did done "+
+ "is are was were be been being am have has had having this that these those it its "+
+ "i me my we us our you your he him his she her they them their what which who whom whose "+
+ "how when where why whether else give show tell find search list get see all some any about "+
+ "explain difference between vs versus using use want need know learn work works basics intro overview").split(/\s+/));
+
+// very light singularizer so "topics" -> "topic", "classes" -> "class"
+function singular(w){
+  if(w.length>4 && w.endsWith("ies")) return w.slice(0,-3)+"y";
+  if(w.length>4 && /(?:ses|xes|zes|ches|shes)$/.test(w)) return w.slice(0,-2);
+  if(w.length>3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0,-1);
+  return w;
+}
+function tokenize(text){
+  return (text||"").toLowerCase()
+    .replace(/[^a-z0-9/+.#\-\s]/g," ")
+    .split(/[\s/]+/)
+    .map(t=>t.replace(/^[.\-]+|[.\-]+$/g,""))
+    .filter(Boolean);
+}
+// Smart: drop stopwords + singularize. Keywords: use as typed (split + singularize, no stopword drop).
+function queryKeywords(input, mode){
+  let toks = tokenize(input);
+  if(mode==="smart") toks = toks.filter(t=>!STOP.has(t));   // drop stopwords first (does/was/has)
+  toks = toks.map(singular).filter(t=>t.length>1);
+  if(mode==="smart") toks = toks.filter(t=>!STOP.has(t));   // and catch any singularized stopword
+  return [...new Set(toks)];
+}
+
+// build a lightweight keyword index over notes
+function buildSearchIndex(){
+  NOTES.forEach(n=>{
+    const kwText = n.keywords.join(" ");
+    n._blob   = (n.title+" "+n.section+" "+kwText+" "+n.description+" "+n.body).toLowerCase();
+    n._strong = new Set(tokenize(n.title+" "+kwText).map(singular));           // curated / high-value
+    n._tokens = new Set([...n._strong, ...tokenize(n.description+" "+n.body).map(singular)]);
+  });
+}
+
+// EXACT FINDS — keyword driven
+function exactFinds(keys){
+  if(!keys.length) return [];
+  const hits=[];
+  for(const n of NOTES){
+    let matched=[], score=0;
+    for(const k of keys){
+      if(n._strong.has(k)){ matched.push(k); score+=3; }
+      else if(n._tokens.has(k)){ matched.push(k); score+=1; }
+      else if(n._blob.includes(k)){ matched.push(k); score+=0.5; }
+    }
+    if(matched.length){
+      if(matched.length===keys.length) score+=2;   // all keywords present
+      hits.push({note:n, score, matched:[...new Set(matched)]});
+    }
+  }
+  return hits.sort((a,b)=> b.score-a.score || b.matched.length-a.matched.length);
+}
+
+function escapeReg(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+// match a keyword at word boundaries (+ optional plural) so "ip" hits "TCP/IP" but not
+// "recipe"; keywords containing symbols (c++, c#) fall back to plain substring match.
+function highlightRegex(keys){
+  const parts=keys.map(k=> /^[a-z0-9]+$/i.test(k) ? `\\b${escapeReg(k)}(?:e?s)?\\b` : escapeReg(k));
+  return new RegExp("("+parts.join("|")+")","gi");
+}
+function highlightTerms(escapedHtml, keys){
+  if(!keys.length) return escapedHtml;
+  return escapedHtml.replace(highlightRegex(keys),'<mark>$1</mark>');
+}
+function snippet(note, keys){
+  const text = note.body.replace(/[#>*`_\[\]()!]/g," ").replace(/\s+/g," ").trim();
+  const m = keys.length ? highlightRegex(keys).exec(text) : null;
+  const at = m ? m.index : -1;
+  if(at<0) return escapeHtml(text.slice(0,150))+(text.length>150?"…":"");
+  const start=Math.max(0,at-60), end=Math.min(text.length,at+100);
+  const s=(start>0?"…":"")+text.slice(start,end)+(end<text.length?"…":"");
+  return highlightTerms(escapeHtml(s), keys);
+}
+
+// SEMANTIC SIMILARITY — transformers.js (bge-small), browser-cached, offline after first load
+const Embedder = {
+  status:"idle", extractor:null,
+  async init(){
+    if(this.status!=="idle") return;
+    this.status="loading"; if(isOpen()) runSearch();
+    try{
+      const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.3.3");
+      env.allowRemoteModels = true;                 // download model once, then cached by browser
+      this.extractor = await pipeline("feature-extraction","Xenova/bge-small-en-v1.5");
+      this.status="ready";
+      await embedAllNotes();
+      if(isOpen()) runSearch();
+    }catch(e){
+      console.warn("Embedder failed:",e); this.status="error";
+      if(isOpen()) runSearch();
+    }
+  },
+  async embed(text, isQuery){
+    const input = isQuery ? "Represent this sentence for searching relevant passages: "+text : text;
+    const out = await this.extractor(input,{pooling:"mean",normalize:true});
+    return out.data;                                // normalized Float32Array
+  }
+};
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return "v2"+h; }
+async function embedAllNotes(){
+  for(const n of NOTES){
+    if(n._vec) continue;
+    // ONE text — the exact same string is both hashed (cache key) and embedded,
+    // so the cache can never drift from what was embedded (title/keywords/description/body).
+    const text=(n.title+". "+n.keywords.join(", ")+". "+n.description+". "+n.body).slice(0,2000);
+    const key="lg_emb_"+n.file, h=hashStr(text);
+    try{ const c=JSON.parse(localStorage.getItem(key)||"null");
+         if(c && c.h===h){ n._vec=Float32Array.from(c.v); continue; } }catch{}
+    n._vec=await Embedder.embed(text,false);
+    try{ localStorage.setItem(key,JSON.stringify({h,v:Array.from(n._vec).map(x=>+x.toFixed(5))})); }catch{}
+  }
+}
+function cosine(a,b){ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*b[i]; return s; }
+async function similarFinds(rawQuery){
+  if(Embedder.status!=="ready") return null;
+  const q=await Embedder.embed(rawQuery,true);
+  return NOTES.filter(n=>n._vec)
+    .map(n=>({note:n,score:cosine(q,n._vec)}))
+    .sort((a,b)=>b.score-a.score).slice(0,10);
+}
+
+// in-note highlighting (skips code/pre)
+function highlightInContent(keys){
+  if(!keys.length) return;
+  const root=document.querySelector("#content .md"); if(!root) return;
+  const re=highlightRegex(keys);
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode:n=>/^(code|pre|script|style)$/i.test(n.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT
+  });
+  const targets=[]; let node;
+  while(node=walker.nextNode()){ re.lastIndex=0; if(re.test(node.nodeValue)) targets.push(node); }
+  targets.forEach(n=>{
+    const frag=document.createDocumentFragment(); const s=n.nodeValue; let last=0,m; re.lastIndex=0;
+    while(m=re.exec(s)){
+      if(m.index>last) frag.appendChild(document.createTextNode(s.slice(last,m.index)));
+      const mk=document.createElement("mark"); mk.textContent=m[0]; frag.appendChild(mk);
+      last=m.index+m[0].length;
+    }
+    if(last<s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    n.parentNode.replaceChild(frag,n);
+  });
+  const first=root.querySelector("mark"); if(first) first.scrollIntoView({block:"center"});
+}
+
+/* ---------- Search modal controller ---------- */
+let mode="smart", selIdx=-1;
+const overlay=document.getElementById("overlay");
+const searchInput=document.getElementById("searchInput");
+const resultsBox=document.getElementById("results");
+const HINT_HTML=resultsBox.innerHTML;
+function isOpen(){ return overlay.classList.contains("open"); }
+function openSearch(){ overlay.classList.add("open"); searchInput.focus(); searchInput.select();
+  if(Embedder.status==="idle") Embedder.init(); runSearch(); }
+function closeSearch(){ overlay.classList.remove("open"); }
+
+let searchTimer=null;
+function onInput(){ clearTimeout(searchTimer); searchTimer=setTimeout(runSearch,120); }
+
+async function runSearch(){
+  const raw=searchInput.value.trim();
+  if(!raw){ resultsBox.innerHTML=HINT_HTML; selIdx=-1; return; }
+  const keys=queryKeywords(raw,mode);
+  const exact=exactFinds(keys);
+  const sim=await similarFinds(raw);          // null while model not ready
+  if(searchInput.value.trim()!==raw) return;  // a newer keystroke won
+  renderResults(keys, exact, sim);
+}
+
+function simLabel(sim){
+  if(sim!==null) return `<span class="count">${sim.length}</span>`;
+  if(Embedder.status==="loading"||Embedder.status==="idle") return `<span style="font-weight:400;text-transform:none">· loading model…</span>`;
+  if(Embedder.status==="error") return `<span style="font-weight:400;text-transform:none">· offline</span>`;
+  return "";
+}
+function simEmpty(){
+  if(Embedder.status==="loading"||Embedder.status==="idle") return "Loading similarity model (first time only, ~34 MB)…";
+  if(Embedder.status==="error") return "Similarity needs internet the first time to fetch the model. Exact finds work offline.";
+  return "No similar notes.";
+}
+function resultRow(note, keys, score){
+  const badge=`<span class="r-sec">${escapeHtml(note.section)}</span>`;
+  const sc=score!=null?`<span class="r-score">${Math.round(score*100)}% match</span>`:"";
+  return `<button type="button" class="result" data-file="${escapeHtml(note.file)}">
+    <span class="r-title"><span class="r-name">${highlightTerms(escapeHtml(note.title),keys)}</span> ${badge} ${sc}</span>
+    <span class="r-snip">${snippet(note,keys)}</span></button>`;
+}
+function renderResults(keys, exact, sim){
+  let html="";
+  html+=`<div class="res-group-title">Exact finds <span class="count">${exact.length}</span>`+
+        `<span style="font-weight:400;text-transform:none;letter-spacing:0">· keywords: `+
+        (keys.map(k=>`<b style="color:var(--green-dark)">${escapeHtml(k)}</b>`).join(", ")||"—")+`</span></div>`;
+  if(!exact.length) html+=`<div class="res-empty">No keyword matches.</div>`;
+  exact.slice(0,25).forEach(h=> html+=resultRow(h.note,keys,null));
+  html+=`<div class="res-group-title">Top 10 similar ${simLabel(sim)}</div>`;
+  if(sim===null||!sim.length) html+=`<div class="res-empty">${simEmpty()}</div>`;
+  else sim.forEach(r=> html+=resultRow(r.note,keys,r.score));
+  resultsBox.innerHTML=html;
+  const rows=resultsBox.querySelectorAll(".result");
+  selIdx=rows.length?0:-1; updateSel(false); bindRows();
+}
+function bindRows(){
+  resultsBox.querySelectorAll(".result").forEach((el,i)=>{
+    el.onclick=()=>openResult(el.dataset.file);
+    el.onmousemove=()=>{ if(selIdx!==i){ selIdx=i; updateSel(false); } };
+  });
+}
+function updateSel(scroll=true){
+  const rows=[...resultsBox.querySelectorAll(".result")];
+  rows.forEach((el,i)=>el.classList.toggle("sel",i===selIdx));
+  if(scroll && rows[selIdx]) rows[selIdx].scrollIntoView({block:"nearest"});
+}
+function openResult(file){
+  searchHighlight=queryKeywords(searchInput.value.trim(),mode);
+  closeSearch();
+  if(decodeURIComponent(location.hash.slice(1))===file){ showNote(file); }  // same note: re-highlight
+  else location.hash=encodeURIComponent(file);
+}
+
+// wiring
+document.getElementById("searchBtn").onclick=openSearch;
+searchInput.addEventListener("input",onInput);
+searchInput.addEventListener("keydown",e=>{
+  const rows=resultsBox.querySelectorAll(".result");
+  if(e.key==="ArrowDown"){ e.preventDefault(); if(rows.length){ selIdx=(selIdx+1)%rows.length; updateSel(); } }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); if(rows.length){ selIdx=(selIdx-1+rows.length)%rows.length; updateSel(); } }
+  else if(e.key==="Enter"){ e.preventDefault(); const el=rows[selIdx]; if(el) openResult(el.dataset.file); }
+  else if(e.key==="Escape"){ closeSearch(); }
+});
+overlay.addEventListener("mousedown",e=>{ if(e.target===overlay) closeSearch(); });
+document.querySelectorAll(".mode-btn").forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;
+  document.querySelectorAll(".mode-btn").forEach(x=>{ const on=x===b;
+    x.classList.toggle("active",on); x.setAttribute("aria-pressed",String(on)); });
+  document.getElementById("modeHint").textContent = mode==="smart"
+    ? "extracts keywords from your question"
+    : "uses exactly what you type as keywords";
+  runSearch();
+});
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){ e.preventDefault(); isOpen()?closeSearch():openSearch(); }
+});
+
+window.addEventListener("hashchange", routeFromHash);
+init();
+</script>
+</body>
+</html>
